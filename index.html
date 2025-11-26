@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小猪的解谜大冒险</title>
+    <style>
+        /* 全局样式 */
+        :root {
+            --primary: #ffafcc;
+            --secondary: #bde0fe;
+            --bg: #222;
+            --text: #fff;
+            --accent: #ffc8dd;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 500px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s;
+        }
+
+        h2 { margin-bottom: 20px; color: var(--secondary); }
+        p { color: #aaa; font-size: 0.9em; margin-bottom: 30px; }
+
+        /* 关卡切换动画 */
+        .level { display: none; animation: fadeIn 0.5s; }
+        .level.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- 第一关：保险箱 --- */
+        .safe-display {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .digit-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .digit {
+            width: 50px;
+            height: 60px;
+            background: #333;
+            border: 2px solid #555;
+            border-radius: 8px;
+            font-size: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            color: #0f0;
+            box-shadow: inset 0 0 10px #000;
+        }
+
+        .btn-arrow {
+            background: none;
+            border: none;
+            color: #777;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+        }
+        .btn-arrow:hover { color: white; }
+
+        /* --- 第二关：时钟 --- */
+        .clock-face {
+            width: 200px;
+            height: 200px;
+            border: 8px solid var(--secondary);
+            border-radius: 50%;
+            margin: 0 auto 20px auto;
+            position: relative;
+            background: #fff;
+            box-shadow: 0 0 20px rgba(189, 224, 254, 0.2);
+        }
+
+        .clock-center {
+            width: 12px;
+            height: 12px;
+            background: #333;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 5px;
+            transition: transform 0.3s cubic-bezier(0.4, 2.08, 0.55, 0.44);
+        }
+
+        .hand.hour {
+            width: 6px;
+            height: 50px;
+            background: #333;
+            z-index: 5;
+        }
+
+        .hand.minute {
+            width: 4px;
+            height: 70px;
+            background: var(--primary);
+            z-index: 6;
+        }
+
+        .clock-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 80%;
+            margin: 0 auto;
+        }
+        
+        input[type="range"] { width: 100%; cursor: pointer; }
+
+        /* --- 第三关：日历 --- */
+        .calendar-header {
+            background: var(--primary);
+            color: #333;
+            padding: 10px;
+            border-radius: 10px 10px 0 0;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            background: #eee;
+            padding: 10px;
+            border-radius: 0 0 10px 10px;
+            color: #333;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: 0.2s;
+            font-weight: bold;
+        }
+
+        .day:hover { background: #ddd; }
+        .day.empty { pointer-events: none; }
+        .day.wrong { background: #ff4d4d !important; color: white; animation: shake 0.3s; }
+        
+        /* --- 结局 --- */
+        #ending {
+            text-align: center;
+        }
+        .piggy-img {
+            font-size: 100px;
+            animation: bounce 1s infinite alternate;
+        }
+        .win-text {
+            font-size: 2em;
+            color: var(--primary);
+            font-weight: bold;
+            margin-top: 20px;
+            text-shadow: 0 0 10px var(--primary);
+        }
+
+        /* 通用按钮 */
+        .action-btn {
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            border: none;
+            padding: 12px 30px;
+            color: #333;
+            font-weight: bold;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.3s;
+            box-shadow: 0 5px 15px rgba(255, 175, 204, 0.4);
+        }
+        .action-btn:hover { transform: scale(1.05); }
+        .action-btn:active { transform: scale(0.95); }
+
+        /* 动画 */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-20px); }
+        }
+
+        .shake-box {
+            animation: shake 0.4s;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="game-container">
+        
+        <div id="level-1" class="level active">
+            <h2>LEVEL 1: 神秘保险箱</h2>
+            <p>请输入四位密码来解锁 (布布)</p>
+            
+            <div class="safe-display">
+                <div class="digit-box" id="d1">
+                    <button class="btn-arrow" onclick="changeDigit(0, 1)">▲</button>
+                    <div class="digit">0</div>
+                    <button class="btn-arrow" onclick="changeDigit(0, -1)">▼</button>
+                </div>
+                <div class="digit-box" id="d2">
+                    <button class="btn-arrow" onclick="changeDigit(1, 1)">▲</button>
+                    <div class="digit">0</div>
+                    <button class="btn-arrow" onclick="changeDigit(1, -1)">▼</button>
+                </div>
+                <div class="digit-box" id="d3">
+                    <button class="btn-arrow" onclick="changeDigit(2, 1)">▲</button>
+                    <div class="digit">0</div>
+                    <button class="btn-arrow" onclick="changeDigit(2, -1)">▼</button>
+                </div>
+                <div class="digit-box" id="d4">
+                    <button class="btn-arrow" onclick="changeDigit(3, 1)">▲</button>
+                    <div class="digit">0</div>
+                    <button class="btn-arrow" onclick="changeDigit(3, -1)">▼</button>
+                </div>
+            </div>
+
+            <button class="action-btn" onclick="checkLevel1()">解锁</button>
+        </div>
+
+        <div id="level-2" class="level">
+            <h2>LEVEL 2: 时间的秘密</h2>
+            <p>请将时间调整为 <b>猪的生日</b></p>
+
+            <div class="clock-face">
+                <div class="clock-center"></div>
+                <div class="hand hour" id="hour-hand" style="transform: rotate(0deg)"></div>
+                <div class="hand minute" id="minute-hand" style="transform: rotate(0deg)"></div>
+                <div style="position: absolute; top: 5px; left: 50%; transform: translateX(-50%); color: #333; font-weight: bold;">12</div>
+                <div style="position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); color: #333; font-weight: bold;">6</div>
+                <div style="position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: #333; font-weight: bold;">3</div>
+                <div style="position: absolute; top: 50%; left: 5px; transform: translateY(-50%); color: #333; font-weight: bold;">9</div>
+            </div>
+
+            <div class="clock-controls">
+                <label>时针: <span id="h-val">12</span>点</label>
+                <input type="range" min="1" max="12" value="12" id="h-slider" oninput="updateClock()">
+                
+                <label>分针: <span id="m-val">00</span>分</label>
+                <input type="range" min="0" max="55" step="5" value="0" id="m-slider" oninput="updateClock()">
+            </div>
+
+            <button class="action-btn" onclick="checkLevel2()">确认时间</button>
+        </div>
+
+        <div id="level-3" class="level">
+            <h2>LEVEL 3: 特别的日子</h2>
+            <p>请在日历上找出答案 (重要)</p>
+
+            <div class="calendar-header">MAY (5月)</div>
+            <div class="calendar-grid" id="calendar-grid">
+                </div>
+        </div>
+
+        <div id="ending" class="level">
+            <div class="piggy-img">🐷💖</div>
+            <div class="win-text">小猪好聪明！</div>
+            <p>你成功解开了所有的谜题！</p>
+            <button class="action-btn" onclick="location.reload()">再玩一次</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 第一关逻辑 ---
+        let code = [0, 0, 0, 0];
+
+        function changeDigit(index, change) {
+            code[index] += change;
+            if (code[index] > 9) code[index] = 0;
+            if (code[index] < 0) code[index] = 9;
+            
+            // 更新显示
+            const digits = document.querySelectorAll('.digit');
+            digits[index].innerText = code[index];
+        }
+
+        function checkLevel1() {
+            if (code.join('') === '0103') {
+                goToLevel(2);
+            } else {
+                shakeContainer();
+            }
+        }
+
+        // --- 第二关逻辑 ---
+        function updateClock() {
+            const h = parseInt(document.getElementById('h-slider').value);
+            const m = parseInt(document.getElementById('m-slider').value);
+
+            document.getElementById('h-val').innerText = h;
+            document.getElementById('m-val').innerText = m < 10 ? '0' + m : m;
+
+            // 角度计算
+            // 分针：60分钟 = 360度 -> 1分钟 = 6度
+            const mDeg = m * 6;
+            // 时针：12小时 = 360度 -> 1小时 = 30度。加上分钟带来的偏移(30度 * 分钟/60)
+            // 为了简化谜题，我们不加分钟偏移，让它像积木一样对准刻度即可，或者只做简单偏移
+            const hDeg = (h * 30) + (m * 0.5); 
+
+            document.getElementById('minute-hand').style.transform = `rotate(${mDeg}deg)`;
+            document.getElementById('hour-hand').style.transform = `rotate(${hDeg}deg)`;
+        }
+
+        function checkLevel2() {
+            const h = document.getElementById('h-slider').value;
+            const m = document.getElementById('m-slider').value;
+
+            // 答案：3点30分
+            if (h == '3' && m == '30') {
+                goToLevel(3);
+            } else {
+                shakeContainer();
+                alert("时间好像不对哦？应该是三点半");
+            }
+        }
+
+        // --- 第三关逻辑 ---
+        function initCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            // 5月有31天，假设1号是周三 (这里做个简单的排版)
+            // 星期头
+            const days = ['日','一','二','三','四','五','六'];
+            days.forEach(d => {
+                const el = document.createElement('div');
+                el.innerText = d;
+                el.style.fontWeight = 'bold';
+                el.style.borderBottom = '1px solid #ccc';
+                grid.appendChild(el);
+            });
+
+            // 空白占位 (假设5月1日是周三)
+            for(let i=0; i<3; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'day empty';
+                grid.appendChild(empty);
+            }
+
+            // 1-31号
+            for(let i=1; i<=31; i++) {
+                const day = document.createElement('div');
+                day.className = 'day';
+                day.innerText = i;
+                day.onclick = () => checkDate(i, day);
+                grid.appendChild(day);
+            }
+        }
+
+        function checkDate(date, element) {
+            if (date === 20) {
+                // 选中正确
+                element.style.background = '#4cd137';
+                element.style.color = 'white';
+                setTimeout(() => {
+                    goToLevel(4); // 去结局
+                }, 500);
+            } else {
+                // 选错
+                element.classList.add('wrong');
+                setTimeout(() => element.classList.remove('wrong'), 400);
+            }
+        }
+
+        // --- 全局控制 ---
+        function goToLevel(lvlNum) {
+            // 隐藏当前所有
+            document.querySelectorAll('.level').forEach(el => el.classList.remove('active'));
+            
+            // 显示目标
+            if (lvlNum === 4) {
+                document.getElementById('ending').classList.add('active');
+            } else {
+                document.getElementById(`level-${lvlNum}`).classList.add('active');
+            }
+        }
+
+        function shakeContainer() {
+            const c = document.getElementById('game-container');
+            c.classList.add('shake-box');
+            setTimeout(() => c.classList.remove('shake-box'), 400);
+        }
+
+        // 初始化
+        initCalendar();
+        updateClock(); // 初始化时钟位置
+
+    </script>
+</body>
+</html>
